@@ -1,0 +1,65 @@
+VSFS Inspector verification — December 8, 2026
+gcc (Debian 14.2.0-19) 14.2.0
+
+$ make
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -o statimg statimg.c
+
+$ python3 tests/verify_images.py
+PASS bad_magic.img: exit=1
+  ERROR bad_superblock magic=0xdeadbeef
+  STATUS corrupt errors=1
+PASS clean.img: exit=0
+  STATUS clean
+PASS cycle.img: exit=1
+  ERROR dir_cycle path=/docs/loop inode=0
+  STATUS corrupt errors=1
+PASS dir_links.img: exit=1
+  ERROR dangling_dirent path=/docs/ghost.txt inode=5
+  ERROR link_count_mismatch inode=1 expected=1 actual=2
+  STATUS corrupt errors=2
+PASS dup_block.img: exit=1
+  ERROR duplicate_block block=10 first_inode=1 second_inode=3
+  STATUS corrupt errors=1
+PASS leak_block.img: exit=1
+  ERROR leaked_block block=25
+  STATUS corrupt errors=1
+PASS orphan.img: exit=1
+  ERROR inode_bitmap_mismatch inode=4 bitmap=0 type=FILE
+  ERROR orphan_inode inode=4
+  STATUS corrupt errors=2
+PASS unmarked_block.img: exit=1
+  ERROR unmarked_block inode=3 block=20
+  STATUS corrupt errors=1
+8/8 fixtures passed; all eight SHA-256 hashes unchanged.
+
+$ gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -o /tmp/p4-statimg-sanitized statimg.c
+
+$ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 python3 tests/verify_images.py /tmp/p4-statimg-sanitized
+PASS bad_magic.img: exit=1
+  ERROR bad_superblock magic=0xdeadbeef
+  STATUS corrupt errors=1
+PASS clean.img: exit=0
+  STATUS clean
+PASS cycle.img: exit=1
+  ERROR dir_cycle path=/docs/loop inode=0
+  STATUS corrupt errors=1
+PASS dir_links.img: exit=1
+  ERROR dangling_dirent path=/docs/ghost.txt inode=5
+  ERROR link_count_mismatch inode=1 expected=1 actual=2
+  STATUS corrupt errors=2
+PASS dup_block.img: exit=1
+  ERROR duplicate_block block=10 first_inode=1 second_inode=3
+  STATUS corrupt errors=1
+PASS leak_block.img: exit=1
+  ERROR leaked_block block=25
+  STATUS corrupt errors=1
+PASS orphan.img: exit=1
+  ERROR inode_bitmap_mismatch inode=4 bitmap=0 type=FILE
+  ERROR orphan_inode inode=4
+  STATUS corrupt errors=2
+PASS unmarked_block.img: exit=1
+  ERROR unmarked_block inode=3 block=20
+  STATUS corrupt errors=1
+8/8 fixtures passed; all eight SHA-256 hashes unchanged.
+
+LeakSanitizer was disabled after its environment-specific failure. Valgrind was unavailable in this environment.

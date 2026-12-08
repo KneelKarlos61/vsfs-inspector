@@ -1,0 +1,9 @@
+/statimg
+*.o
+a.out
+*.class
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.tmp
